@@ -362,6 +362,40 @@ function showBanner(message) {
   box.hidden = false;
 }
 
+function hideBanner() {
+  const box = $("banner");
+  box.textContent = "";
+  box.hidden = true;
+}
+
+/**
+ * 규칙(get() 로 멤버 확인)은 방금 참여한 직후 잠깐 캐시된 문서를 볼 수 있어
+ * permission-denied 가 한두 번 날 수 있다. 바로 실패로 보지 않고 몇 번 다시 붙는다.
+ */
+function withRuleRetry(subscribe, onError) {
+  let attempt = 0;
+  let unsub = null;
+  let closed = false;
+  const start = () => {
+    unsub = subscribe((error) => {
+      if (closed) return;
+      if (error && error.code === "permission-denied" && attempt < 3) {
+        attempt += 1;
+        setTimeout(() => {
+          if (!closed) start();
+        }, 600 * attempt);
+        return;
+      }
+      onError(error);
+    });
+  };
+  start();
+  return () => {
+    closed = true;
+    if (typeof unsub === "function") unsub();
+  };
+}
+
 async function copyText(value, label) {
   const text = String(value || "");
   try {
@@ -655,7 +689,13 @@ function renderSpeakerSelects() {
     if (!select) return;
     const previous = select.value;
     select.innerHTML = options;
-    if (previous && Array.from(select.options).some((opt) => opt.value === previous)) select.value = previous;
+    const hasPrevious = previous && Array.from(select.options).some((opt) => opt.value === previous);
+    if (hasPrevious) select.value = previous;
+    // 외부 AI 브리지는 '초대 에이전트'로 올리는 것이 기본이므로 첫 에이전트를 골라 둔다
+    if (id === "bridge-agent" && (!previous || previous === "me" || !hasPrevious)) {
+      const firstAgent = Array.from(select.options).find((opt) => opt.value !== "me");
+      if (firstAgent) select.value = firstAgent.value;
+    }
   });
   const hint = $("compose-hint");
   const speaker = $("speaker-select").value;
@@ -756,6 +796,7 @@ function watchRooms() {
   state.store.watchRooms(
     uid,
     (rooms) => {
+      hideBanner();
       state.rooms = rooms;
       renderRoomList();
       if (!state.roomId && rooms.length) {
@@ -784,23 +825,28 @@ function selectRoom(roomId) {
   document.body.classList.remove("sidebar-open");
 
   state.unsubs.push(
-    state.store.watchRoom(
-      roomId,
-      (room) => {
-        if (!room) {
-          state.room = null;
-          state.rooms = state.rooms.filter((item) => item.id !== roomId);
-          state.roomId = "";
-          renderAll();
-          return;
-        }
-        state.room = room;
-        renderHeader();
-        renderMembers();
-        renderMeetingBar();
-        renderSpeakerSelects();
-        renderPeople();
-      },
+    withRuleRetry(
+      (onError) =>
+        state.store.watchRoom(
+          roomId,
+          (room) => {
+            if (!room) {
+              state.room = null;
+              state.rooms = state.rooms.filter((item) => item.id !== roomId);
+              state.roomId = "";
+              renderAll();
+              return;
+            }
+            hideBanner();
+            state.room = room;
+            renderHeader();
+            renderMembers();
+            renderMeetingBar();
+            renderSpeakerSelects();
+            renderPeople();
+          },
+          onError
+        ),
       (error) => {
         console.error(error);
         showBanner("사무실을 읽지 못했습니다: " + error.code);
@@ -808,14 +854,19 @@ function selectRoom(roomId) {
     )
   );
   state.unsubs.push(
-    state.store.watchMessages(
-      roomId,
-      (messages) => {
-        state.messages = messages;
-        renderChat();
-        if (!$("modal-invite").hidden) renderBridgePrompt();
-        $("chat-status").textContent = "실시간 연결됨 · 발언 " + messages.length + "개";
-      },
+    withRuleRetry(
+      (onError) =>
+        state.store.watchMessages(
+          roomId,
+          (messages) => {
+            hideBanner();
+            state.messages = messages;
+            renderChat();
+            if (!$("modal-invite").hidden) renderBridgePrompt();
+            $("chat-status").textContent = "실시간 연결됨 · 발언 " + messages.length + "개";
+          },
+          onError
+        ),
       (error) => {
         console.error(error);
         showBanner("발언을 읽지 못했습니다: " + error.code);
@@ -823,12 +874,16 @@ function selectRoom(roomId) {
     )
   );
   state.unsubs.push(
-    state.store.watchTasks(
-      roomId,
-      (tasks) => {
-        state.tasks = tasks;
-        renderTasks();
-      },
+    withRuleRetry(
+      (onError) =>
+        state.store.watchTasks(
+          roomId,
+          (tasks) => {
+            state.tasks = tasks;
+            renderTasks();
+          },
+          onError
+        ),
       (error) => {
         console.error(error);
       }
@@ -918,7 +973,7 @@ function speakerPayload() {
   return {
     authorKey: state.user.uid,
     authorName: state.profile.name,
-    authorRole: "사용자",
+    authorRole: state.profile.role || "사용자",
     authorColor: state.profile.color || L.colorForUid(state.user.uid),
     authorIcon: state.profile.icon || "🙋",
     kind: "chat",
