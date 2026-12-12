@@ -590,7 +590,7 @@ select:focus {
   border: 1px solid var(--line);
   border-radius: var(--radius);
   padding: 16px;
-  height: min(52vh, 520px);
+  height: clamp(220px, calc(100vh - 470px), 620px);
   overflow-y: auto;
   display: flex;
   flex-direction: column;
@@ -934,6 +934,16 @@ select:focus {
 .copy-row {
   display: flex;
   gap: 8px;
+}
+
+.copy-row input {
+  flex: 1;
+  min-width: 0;
+}
+
+.copy-row .primary-btn {
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 
 .bridge-post-row {
