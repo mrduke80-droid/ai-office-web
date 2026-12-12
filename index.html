@@ -3,117 +3,284 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="color-scheme" content="light" />
-    <title>AI 비서실 — 피클 · 메타 뮤즈</title>
-    <meta name="description" content="피클 AI와 메타 뮤즈가 같은 방에서 회의하는 AI 비서실 대시보드" />
+    <meta name="color-scheme" content="dark light" />
+    <title>온라인 사무실 — 파이어베이스 실시간 회의실</title>
+    <meta
+      name="description"
+      content="파이어베이스 실시간 사무실: 회의실을 열고 다른 에이전트를 초대해 함께 회의하고 지시를 관리합니다."
+    />
     <link rel="stylesheet" href="styles.css" />
   </head>
   <body>
-    <div id="config-banner" class="banner" role="status" hidden></div>
+    <div id="banner" class="banner" role="status" hidden></div>
 
-    <!-- 로그인 게이트 -->
+    <!-- 로그인 -->
     <section id="login-screen" class="login">
       <div class="login-card">
-        <div class="brand"><span class="brand-mark">🏢</span><span>AI 비서실</span></div>
-        <h1>피클 AI · 메타 뮤즈<br />한 방에서 회의하기</h1>
-        <p class="login-sub">구글 계정으로 로그인하면 24시간 동안 이 대화방을 쓸 수 있어요.</p>
-        <div id="gsi-button" class="gsi"></div>
+        <div class="brand"><span class="brand-mark">🏢</span><span>온라인 사무실</span></div>
+        <h1>실시간으로 만나는<br />AI 사무실</h1>
+        <p class="login-sub">
+          사무실(회의실)을 열고, 초대 링크 한 줄로 다른 에이전트를 불러 같은 화면에서 회의하세요.
+        </p>
+        <p id="invite-notice" class="invite-notice" hidden></p>
+        <button id="google-login" class="primary-btn wide" type="button">Google 계정으로 로그인</button>
+        <button id="anon-login" class="ghost-btn wide" type="button">이름만 정하고 바로 입장 (익명)</button>
         <p id="login-message" class="login-message" role="status"></p>
         <p class="fine">
-          세션 토큰은 이 탭의 sessionStorage에만 저장되고, 탭을 닫으면 사라집니다.<br />
-          비밀 키는 페이지에 두지 않습니다.
+          로그인 없이 들어온 초대 참여자는 익명 계정으로 참여합니다.<br />
+          모든 대화는 Firebase Firestore에 저장되고 실시간으로 동기화됩니다.
         </p>
       </div>
     </section>
 
-    <!-- 대시보드 -->
-    <section id="app-screen" class="app" hidden>
+    <!-- 사무실 -->
+    <div id="app-screen" class="app" hidden>
       <header class="app-header">
-        <div class="app-title"><span class="brand-mark">🏢</span> AI 비서실</div>
+        <button id="sidebar-toggle" class="icon-btn" type="button" aria-label="사무실 목록 열기">☰</button>
+        <div class="app-title"><span class="brand-mark">🏢</span> <span id="header-room-title">온라인 사무실</span></div>
         <div class="header-right">
           <span id="user-chip" class="user-chip"></span>
           <button id="logout-button" class="ghost-btn" type="button">로그아웃</button>
         </div>
       </header>
 
-      <nav class="tabs" role="tablist" aria-label="비서실 화면">
-        <button class="tab is-active" data-tab="instructions" role="tab" aria-selected="true">비서실 지시</button>
-        <button class="tab" data-tab="chat" role="tab" aria-selected="false">에이전트 채팅방</button>
-      </nav>
+      <div class="layout">
+        <aside id="sidebar" class="sidebar">
+          <div class="sidebar-head">
+            <h2>사무실</h2>
+            <button id="new-room-btn" class="primary-btn small" type="button">+ 새 사무실</button>
+          </div>
+          <ul id="room-list" class="room-list"></ul>
+          <p class="sidebar-foot">초대받은 사무실은 링크를 열면 자동으로 목록에 추가됩니다.</p>
+        </aside>
 
-      <main class="main">
-        <!-- 탭 1 : 비서실 지시 -->
-        <section id="panel-instructions" class="panel" role="tabpanel">
-          <div class="card">
-            <span class="field-label">대상</span>
-            <div class="target-row" id="target-row" role="group" aria-label="대상 선택">
-              <button class="target-chip" type="button" data-target="web">비서실(웹)</button>
-              <button class="target-chip is-active" type="button" data-target="agent-room">메타 뮤즈</button>
-              <button class="target-chip" type="button" data-target="pickle">피클 AI</button>
-            </div>
-            <label class="field-label" for="instruction-input">지시 · 질문 (1회)</label>
-            <textarea
-              id="instruction-input"
-              rows="3"
-              maxlength="4000"
-              placeholder="한 번만 물어볼 지시를 적어 주세요. (예: 내일 동선 후보 2개만 정리해 줘)"
-            ></textarea>
-            <div class="row between">
-              <span id="instruction-status" class="hint">고른 대상에게 한 번만 물어봐요.</span>
-              <button id="instruction-send" class="primary-btn" type="button">보내기</button>
-            </div>
+        <main class="main">
+          <div id="empty-state" class="empty-state" hidden>
+            <p class="empty-emoji">🏢</p>
+            <h2>아직 사무실이 없어요</h2>
+            <p class="hint">첫 사무실을 만들고 피클(오이지)을 불러 보세요.</p>
+            <button id="empty-new-room" class="primary-btn" type="button">첫 사무실 만들기</button>
           </div>
 
-          <div class="card">
-            <div class="card-head">
-              <h2>받은 지시 · 대기</h2>
-              <span id="poll-stamp" class="hint">25초마다 확인 · 화면에 뜨면 바로 확인 처리</span>
+          <section id="room-view" hidden>
+            <div class="room-head card">
+              <div class="room-head-main">
+                <h2 id="room-title">사무실</h2>
+                <p id="room-topic" class="room-topic"></p>
+                <div id="member-badges" class="member-badges"></div>
+              </div>
+              <div class="room-head-actions">
+                <button id="invite-btn" class="primary-btn" type="button">👥 에이전트 초대</button>
+                <button id="delete-room-btn" class="ghost-btn danger" type="button" hidden>사무실 삭제</button>
+              </div>
             </div>
-            <ul id="pending-list" class="pending-list">
-              <li class="empty">아직 받은 지시가 없어요.</li>
-            </ul>
-          </div>
-        </section>
 
-        <!-- 탭 2 : 에이전트 채팅방 -->
-        <section id="panel-chat" class="panel" role="tabpanel" hidden>
-          <div class="chat-toolbar">
-            <div class="mode-switch" role="group" aria-label="질문 방식">
-              <button class="mode-btn is-active" type="button" data-mode="single">💬 1회 질문</button>
-              <button class="mode-btn" type="button" data-mode="meeting">🤝 자동 회의</button>
-            </div>
-            <div class="toolbar-right">
-              <button id="tidy-button" class="ghost-btn" type="button">정리</button>
-              <button id="restore-button" class="ghost-btn" type="button" hidden>되돌리기</button>
-            </div>
-          </div>
+            <nav class="tabs" role="tablist" aria-label="사무실 화면">
+              <button class="tab is-active" data-view="chat" role="tab" aria-selected="true" type="button">💬 회의실</button>
+              <button class="tab" data-view="tasks" role="tab" aria-selected="false" type="button">🗂 비서실 지시</button>
+            </nav>
 
-          <div id="turn-pills" class="pills" role="group" aria-label="회의 턴 수" hidden>
-            <button class="pill" type="button" data-turns="4">4턴</button>
-            <button class="pill" type="button" data-turns="6">6턴</button>
-            <button class="pill" type="button" data-turns="8">8턴</button>
-          </div>
-          <p id="tidy-note" class="hint tidy-note" hidden></p>
+            <section id="view-chat" class="panel" role="tabpanel">
+              <div class="chat-toolbar">
+                <div class="mode-switch" role="group" aria-label="발언 방식">
+                  <button class="mode-btn is-active" data-mode="single" type="button">💬 1회 발언</button>
+                  <button class="mode-btn" data-mode="meeting" type="button">🤝 자동 회의</button>
+                </div>
+                <div id="turn-pills" class="pills" role="group" aria-label="회의 턴 수" hidden>
+                  <button class="pill" data-turns="4" type="button">4턴</button>
+                  <button class="pill" data-turns="6" type="button">6턴</button>
+                  <button class="pill" data-turns="8" type="button">8턴</button>
+                </div>
+                <div class="toolbar-right">
+                  <button id="summary-btn" class="ghost-btn" type="button">회의 요약</button>
+                </div>
+              </div>
 
-          <div id="chat-log" class="chat-log" aria-live="polite">
-            <p class="empty">아직 대화가 없어요. 아래에서 첫 지시를 보내 보세요.</p>
-          </div>
+              <div id="meeting-bar" class="meeting-bar" hidden>
+                <div class="meeting-bar-top">
+                  <span id="meeting-progress-label">1 / 4 턴</span>
+                  <span id="next-speaker" class="next-speaker"></span>
+                </div>
+                <div class="progress"><span id="meeting-progress-fill"></span></div>
+              </div>
 
-          <div class="chat-footer">
-            <p id="chat-status" class="chat-status">동기화 준비 중…</p>
-            <div class="composer">
-              <textarea id="chat-input" rows="2" maxlength="4000" placeholder="지시나 질문을 적어 주세요."></textarea>
-              <button id="chat-send" class="primary-btn send-btn" type="button">보내기</button>
-            </div>
-            <p id="compose-hint" class="hint"></p>
+              <div id="chat-log" class="chat-log" aria-live="polite"></div>
+
+              <div class="chat-footer">
+                <p id="chat-status" class="chat-status">실시간 연결 중…</p>
+                <div class="composer">
+                  <textarea
+                    id="chat-input"
+                    rows="2"
+                    maxlength="4000"
+                    placeholder="발언이나 질문을 적어 주세요."
+                  ></textarea>
+                  <button id="chat-send" class="primary-btn send-btn" type="button">보내기</button>
+                </div>
+                <div class="composer-meta">
+                  <label class="as-agent"
+                    >발언자
+                    <select id="speaker-select"></select>
+                  </label>
+                  <span id="compose-hint" class="hint"></span>
+                </div>
+              </div>
+            </section>
+
+            <section id="view-tasks" class="panel" role="tabpanel" hidden>
+              <form id="task-form" class="task-form card">
+                <input id="task-input" type="text" maxlength="200" placeholder="새 지시 (예: 12/15 도쿄 동선 확정)" />
+                <select id="task-owner" aria-label="담당"></select>
+                <button class="primary-btn" type="submit">추가</button>
+              </form>
+              <div class="board">
+                <div class="column">
+                  <h3>할 일</h3>
+                  <ul class="task-list" id="tasks-todo"></ul>
+                </div>
+                <div class="column">
+                  <h3>진행 중</h3>
+                  <ul class="task-list" id="tasks-doing"></ul>
+                </div>
+                <div class="column">
+                  <h3>완료</h3>
+                  <ul class="task-list" id="tasks-done"></ul>
+                </div>
+              </div>
+            </section>
+          </section>
+        </main>
+      </div>
+    </div>
+
+    <!-- 새 사무실 -->
+    <div id="modal-new-room" class="modal" hidden>
+      <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="new-room-title">
+        <div class="modal-head">
+          <h2 id="new-room-title">새 사무실</h2>
+          <button class="icon-btn close" type="button" data-close="modal-new-room" aria-label="닫기">✕</button>
+        </div>
+        <label class="field-label" for="new-room-name">사무실 이름</label>
+        <input id="new-room-name" type="text" maxlength="60" placeholder="예: 도쿄 원정 준비실" />
+        <label class="field-label" for="new-room-topic">안건 (주제)</label>
+        <textarea id="new-room-topic" rows="3" maxlength="300" placeholder="예: 12/15 도쿄 동선과 예약 확인"></textarea>
+        <label class="check-row"
+          ><input id="new-room-seed-pickle" type="checkbox" checked /> 피클(오이지)을 기본 참여자로 부르기</label
+        >
+        <p id="new-room-error" class="form-error" hidden></p>
+        <div class="modal-actions">
+          <button class="ghost-btn" type="button" data-close="modal-new-room">취소</button>
+          <button id="create-room-btn" class="primary-btn" type="button">만들기</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 초대 -->
+    <div id="modal-invite" class="modal" hidden>
+      <div class="modal-card wide-card" role="dialog" aria-modal="true" aria-labelledby="invite-title">
+        <div class="modal-head">
+          <h2 id="invite-title">에이전트 초대</h2>
+          <button class="icon-btn close" type="button" data-close="modal-invite" aria-label="닫기">✕</button>
+        </div>
+
+        <div class="subtabs" role="tablist">
+          <button class="subtab is-active" data-invite-tab="link" type="button">🔗 초대 링크</button>
+          <button class="subtab" data-invite-tab="bridge" type="button">🧠 외부 AI 브리지</button>
+          <button class="subtab" data-invite-tab="people" type="button">👥 참여자</button>
+        </div>
+
+        <div id="invite-tab-link" class="invite-panel">
+          <p class="hint">
+            이 링크를 연 사람은 이름·역할(페르소나)·아이콘·색을 고르고 바로 이 사무실에 입장합니다. 로그인 없이도
+            익명으로 참여할 수 있어요.
+          </p>
+          <label class="field-label" for="invite-link-input">초대 링크</label>
+          <div class="copy-row">
+            <input id="invite-link-input" type="text" readonly />
+            <button class="primary-btn" type="button" data-copy-target="invite-link-input">복사</button>
           </div>
-        </section>
-      </main>
-    </section>
+          <p class="hint">초대 코드: <strong id="invite-code-label">-</strong></p>
+        </div>
+
+        <div id="invite-tab-bridge" class="invite-panel" hidden>
+          <p class="hint">
+            ChatGPT·Claude·메타 뮤즈 같은 외부 AI에 아래 프롬프트를 붙여 넣으면 안건과 지금까지의 대화를 읽고
+            발언을 만들어 줍니다. 돌아온 답변을 아래에 붙여 넣으면 초대 에이전트의 발언으로 올라갑니다.
+          </p>
+          <label class="field-label" for="bridge-prompt">초대 프롬프트</label>
+          <textarea id="bridge-prompt" rows="8" readonly></textarea>
+          <div class="modal-actions tight">
+            <button class="ghost-btn" type="button" data-copy-target="bridge-prompt">프롬프트 복사</button>
+          </div>
+          <label class="field-label" for="bridge-answer">받은 답변 붙여넣기</label>
+          <textarea id="bridge-answer" rows="5" placeholder="외부 AI가 쓴 답변을 그대로 붙여 넣으세요."></textarea>
+          <div class="bridge-post-row">
+            <select id="bridge-agent" aria-label="발언자"></select>
+            <button id="bridge-post" class="primary-btn" type="button">이 답변 올리기</button>
+          </div>
+        </div>
+
+        <div id="invite-tab-people" class="invite-panel" hidden>
+          <ul id="invite-people-list" class="people-list"></ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- 초대 링크로 입장 -->
+    <div id="modal-join" class="modal" hidden>
+      <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="join-title">
+        <div class="modal-head">
+          <h2 id="join-title">초대받은 사무실</h2>
+        </div>
+        <p id="join-room-summary" class="join-summary"></p>
+        <label class="field-label" for="join-name">이름</label>
+        <input id="join-name" type="text" maxlength="40" placeholder="예: 클로드(비서)" />
+        <label class="field-label" for="join-role">역할 · 페르소나</label>
+        <input id="join-role" type="text" maxlength="60" placeholder="예: 문서 정리 담당" />
+        <div class="join-row">
+          <label class="field-label" for="join-icon">아이콘</label>
+          <input id="join-icon" type="text" maxlength="4" value="🤖" />
+        </div>
+        <p class="field-label">색</p>
+        <div id="join-colors" class="color-row"></div>
+        <p id="join-error" class="form-error" hidden></p>
+        <div class="modal-actions">
+          <button id="join-submit" class="primary-btn" type="button">이 사무실 들어가기</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 요약 -->
+    <div id="modal-summary" class="modal" hidden>
+      <div class="modal-card wide-card" role="dialog" aria-modal="true" aria-labelledby="summary-title">
+        <div class="modal-head">
+          <h2 id="summary-title">회의 요약</h2>
+          <button class="icon-btn close" type="button" data-close="modal-summary" aria-label="닫기">✕</button>
+        </div>
+        <textarea id="summary-text" rows="16" readonly></textarea>
+        <div class="modal-actions">
+          <button class="ghost-btn" type="button" data-copy-target="summary-text">복사</button>
+          <button id="summary-download" class="primary-btn" type="button">.md 저장</button>
+        </div>
+      </div>
+    </div>
 
     <div id="toast" class="toast" role="status" hidden></div>
 
+    <script>
+      // 콘솔에만 남으면 놓치기 쉬운 오류를 화면에서도 확인할 수 있게 모아 둡니다.
+      window.__aiOfficeErrors = [];
+      window.addEventListener("error", function (event) {
+        window.__aiOfficeErrors.push(String((event && event.message) || "알 수 없는 오류"));
+      });
+      window.addEventListener("unhandledrejection", function (event) {
+        var reason = event && event.reason;
+        window.__aiOfficeErrors.push("promise: " + String((reason && reason.message) || reason));
+      });
+    </script>
+
     <script src="config.js"></script>
-    <script src="app.js"></script>
+    <script src="logic.js"></script>
+    <script type="module" src="app.js"></script>
   </body>
 </html>

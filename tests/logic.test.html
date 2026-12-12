@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <title>logic.js 테스트</title>
+    <style>
+      body {
+        font-family: ui-monospace, "D2Coding", monospace;
+        background: #101725;
+        color: #e8eefc;
+        padding: 24px;
+        line-height: 1.7;
+        font-size: 13px;
+      }
+      h1 {
+        font-size: 16px;
+      }
+      .pass {
+        color: #2ee6a8;
+      }
+      .fail {
+        color: #ff6b7d;
+        font-weight: 700;
+      }
+      #summary {
+        margin-top: 16px;
+        padding: 10px 14px;
+        border: 1px solid #2c3a55;
+        border-radius: 10px;
+        display: inline-block;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>logic.js 순수 함수 테스트</h1>
+    <div id="list">실행 중…</div>
+    <div id="summary"></div>
+
+    <script src="../logic.js"></script>
+    <script src="logic.test.js"></script>
+    <script>
+      (function () {
+        var results = window.__AI_OFFICE_TEST_RESULTS || [];
+        var failed = results.filter(function (line) {
+          return line.indexOf("FAIL") === 0;
+        });
+        document.getElementById("list").innerHTML = results
+          .map(function (line) {
+            var cls = line.indexOf("FAIL") === 0 ? "fail" : "pass";
+            return '<div class="' + cls + '">' + line + "</div>";
+          })
+          .join("");
+        document.getElementById("summary").textContent =
+          results.length - failed.length + " / " + results.length + " 통과" + (failed.length ? " — 실패 " + failed.length : "");
+      })();
+    </script>
+  </body>
+</html>

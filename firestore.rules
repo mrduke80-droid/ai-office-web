@@ -1,0 +1,61 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function roomData(roomId) {
+      return get(/databases/$(database)/documents/rooms/$(roomId)).data;
+    }
+
+    function isMember(roomId) {
+      return signedIn() && request.auth.uid in roomData(roomId).memberUids;
+    }
+
+    // 온라인 사무실: 방 문서 + 방 안의 메시지/지시
+    match /rooms/{roomId} {
+      // 초대 링크 미리보기용 단건 조회 (로그인한 사용자)
+      allow get: if signedIn();
+      // 내가 참여한 사무실만 목록에 나온다
+      allow list: if signedIn() && request.auth.uid in resource.data.memberUids;
+
+      allow create: if signedIn()
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.auth.uid in request.resource.data.memberUids
+        && request.auth.uid in request.resource.data.members
+        && request.resource.data.title is string
+        && request.resource.data.inviteCode is string
+        && request.resource.data.inviteCode.size() >= 4;
+
+      // 멤버는 자유롭게 수정, 초대 링크로 들어온 사람은 초대 코드가 맞을 때 본인 항목만 추가
+      allow update: if isMember(roomId)
+        || (signedIn()
+            && request.resource.data.inviteCode == resource.data.inviteCode
+            && request.resource.data.ownerUid == resource.data.ownerUid
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['members', 'memberUids', 'updatedAt'])
+            && request.resource.data.members.diff(resource.data.members).affectedKeys().hasOnly([request.auth.uid])
+            && request.resource.data.members[request.auth.uid].inviteCode == resource.data.inviteCode
+            && request.resource.data.memberUids == resource.data.memberUids.concat([request.auth.uid]));
+
+      allow delete: if signedIn() && resource.data.ownerUid == request.auth.uid;
+
+      match /messages/{messageId} {
+        allow read: if isMember(roomId);
+        allow create: if isMember(roomId)
+          && request.resource.data.authorUid == request.auth.uid
+          && request.resource.data.text is string
+          && request.resource.data.text.size() > 0
+          && request.resource.data.text.size() <= 20000;
+        allow update, delete: if isMember(roomId);
+      }
+
+      match /tasks/{taskId} {
+        allow read: if isMember(roomId);
+        allow create: if isMember(roomId) && request.resource.data.title is string;
+        allow update, delete: if isMember(roomId);
+      }
+    }
+  }
+}

@@ -1,17 +1,20 @@
 /**
- * AI 비서실 대시보드 — 로컬 설정 (플레이스홀더)
+ * 온라인 사무실 — Firebase 웹 설정
  *
- * 이 파일은 GitHub Pages에 그대로 올라가는 공개 파일입니다.
- * 비밀값(RELAY_SHARED_KEY, SESSION_SECRET, GITHUB_TOKEN)은 여기에 절대 넣지 마세요.
- * 아래 두 값만 채우면 됩니다. 자세한 순서는 README.md 참고.
+ * 여기 들어가는 값은 Firebase 웹 앱의 공개 식별자입니다(브라우저에 노출되는 것이 정상).
+ * 비밀 키(서비스 계정, Admin SDK 키)는 절대 이 파일에 넣지 마세요.
+ * 이 프로젝트는 Firebase Spark(무료) 요금제를 씁니다.
  */
 window.AI_OFFICE_CONFIG = {
-  // 예: "https://ai-office-relay.onrender.com"
-  RELAY_BASE_URL: "https://ai-office-relay-bh57.onrender.com",
+  FIREBASE_CONFIG: {
+    apiKey: "AIzaSyAKwvCCRRfJJ238NNFKez9fRHX090JUQjk",
+    authDomain: "pm-story.firebaseapp.com",
+    projectId: "pm-story",
+    storageBucket: "pm-story.firebasestorage.app",
+    messagingSenderId: "99666127568",
+    appId: "1:99666127568:web:4e22f0f1001afc24cc4cd5",
+  },
 
-  // 예: "1234567890-abc....apps.googleusercontent.com"
-  GOOGLE_CLIENT_ID: "99666127568-4gt8mnr1j6i5nn1oo3vh344hsdek1j9f.apps.googleusercontent.com",
-
-  // 서버 배포 전에 화면만 확인하고 싶으면 true
+  // 서버 없이 화면만 확인하려면 true (또는 주소에 ?demo=1)
   DEMO_MODE: false,
 };
