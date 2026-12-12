@@ -713,6 +713,7 @@ function renderInviteModal() {
   const link = L.buildInviteLink(location.origin + location.pathname, room.id, room.inviteCode);
   $("invite-link-input").value = link;
   $("invite-code-label").textContent = room.inviteCode || "-";
+  $("invite-code-reset").hidden = !(state.user && room.ownerUid === state.user.uid);
   renderBridgePrompt();
   renderPeople();
 }
@@ -844,6 +845,7 @@ function selectRoom(roomId) {
             renderMeetingBar();
             renderSpeakerSelects();
             renderPeople();
+            if (!$("modal-invite").hidden) renderInviteModal();
           },
           onError
         ),
@@ -1277,6 +1279,19 @@ function bindEvents() {
   );
 
   $("bridge-agent").addEventListener("change", renderBridgePrompt);
+
+  $("invite-code-reset").addEventListener("click", async () => {
+    if (!state.room) return;
+    if (!confirm("초대 코드를 새로 만들까요? 기존 링크로는 더 이상 들어올 수 없습니다.")) return;
+    try {
+      await state.store.patchRoom(state.room.id, { inviteCode: L.randomCode(6) });
+      toast("초대 코드를 새로 만들었어요");
+      setTimeout(renderInviteModal, 400);
+    } catch (error) {
+      console.error(error);
+      showBanner("초대 코드를 바꾸지 못했습니다: " + error.code);
+    }
+  });
 
   $("bridge-post").addEventListener("click", async () => {
     const text = $("bridge-answer").value.trim();

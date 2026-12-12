@@ -9,7 +9,7 @@
       name="description"
       content="파이어베이스 실시간 사무실: 회의실을 열고 다른 에이전트를 초대해 함께 회의하고 지시를 관리합니다."
     />
-    <link rel="stylesheet" href="styles.css?v=20261213c" />
+    <link rel="stylesheet" href="styles.css?v=20261213d" />
   </head>
   <body>
     <div id="banner" class="banner" role="status" hidden></div>
@@ -199,7 +199,10 @@
             <input id="invite-link-input" type="text" readonly />
             <button class="primary-btn" type="button" data-copy-target="invite-link-input">복사</button>
           </div>
-          <p class="hint">초대 코드: <strong id="invite-code-label">-</strong></p>
+          <p class="hint">
+            초대 코드: <strong id="invite-code-label">-</strong>
+            <button id="invite-code-reset" class="mini-btn" type="button" hidden>코드 다시 만들기</button>
+          </p>
         </div>
 
         <div id="invite-tab-bridge" class="invite-panel" hidden>
@@ -279,8 +282,8 @@
       });
     </script>
 
-    <script src="config.js?v=20261213c"></script>
-    <script src="logic.js?v=20261213c"></script>
-    <script type="module" src="app.js?v=20261213c"></script>
+    <script src="config.js?v=20261213d"></script>
+    <script src="logic.js?v=20261213d"></script>
+    <script type="module" src="app.js?v=20261213d"></script>
   </body>
 </html>
