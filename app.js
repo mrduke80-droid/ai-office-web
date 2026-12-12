@@ -411,6 +411,7 @@
       sending: false,
       toastTimer: null,
       bound: false,
+      googleLoading: false,
     },
     el: {},
 
@@ -478,36 +479,49 @@
     mountGoogleButton: function () {
       var self = this;
       if (!CLIENT_ID) return;
+      if (window.google && window.google.accounts) {
+        this.initGoogle();
+        return;
+      }
+      if (this.state.googleLoading) return;
+      this.state.googleLoading = true;
       var script = document.createElement("script");
       script.src = "https://accounts.google.com/gsi/client";
       script.async = true;
       script.defer = true;
       script.onload = function () {
-        if (!window.google || !window.google.accounts) {
-          self.showLogin("구글 로그인 스크립트를 불러오지 못했어요. 네트워크를 확인해 주세요.");
-          return;
-        }
-        window.google.accounts.id.initialize({
-          client_id: CLIENT_ID,
-          callback: function (response) {
-            self.exchangeGoogleCredential(response.credential);
-          },
-          auto_select: false,
-          cancel_on_tap_outside: true,
-        });
-        window.google.accounts.id.renderButton(self.el["gsi-button"], {
-          theme: "outline",
-          size: "large",
-          shape: "pill",
-          text: "signin_with",
-          locale: "ko",
-          width: 280,
-        });
+        self.state.googleLoading = false;
+        self.initGoogle();
       };
       script.onerror = function () {
+        self.state.googleLoading = false;
         self.showLogin("구글 로그인 스크립트를 불러오지 못했어요. 네트워크를 확인해 주세요.");
       };
       document.head.appendChild(script);
+    },
+
+    initGoogle: function () {
+      var self = this;
+      if (!window.google || !window.google.accounts) {
+        this.showLogin("구글 로그인 스크립트를 불러오지 못했어요. 네트워크를 확인해 주세요.");
+        return;
+      }
+      window.google.accounts.id.initialize({
+        client_id: CLIENT_ID,
+        callback: function (response) {
+          self.exchangeGoogleCredential(response.credential);
+        },
+        auto_select: false,
+        cancel_on_tap_outside: true,
+      });
+      window.google.accounts.id.renderButton(this.el["gsi-button"], {
+        theme: "outline",
+        size: "large",
+        shape: "pill",
+        text: "signin_with",
+        locale: "ko",
+        width: 280,
+      });
     },
 
     exchangeGoogleCredential: function (credential) {
@@ -560,6 +574,7 @@
       this.el["app-screen"].hidden = true;
       this.el["login-screen"].hidden = false;
       this.showLogin(message || "");
+      if (!DEMO) this.mountGoogleButton();
       if (typeof window !== "undefined" && window.google && window.google.accounts) {
         try {
           window.google.accounts.id.disableAutoSelect();
