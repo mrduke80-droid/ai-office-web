@@ -10,7 +10,7 @@ window.AI_OFFICE_CONFIG = {
   RELAY_BASE_URL: "",
 
   // 예: "1234567890-abc....apps.googleusercontent.com"
-  GOOGLE_CLIENT_ID: "",
+  GOOGLE_CLIENT_ID: "99666127568-4gt8mnr1j6i5nn1oo3vh344hsdek1j9f.apps.googleusercontent.com",
 
   // 서버 배포 전에 화면만 확인하고 싶으면 true
   DEMO_MODE: false,
