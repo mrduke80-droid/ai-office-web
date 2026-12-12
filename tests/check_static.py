@@ -72,9 +72,10 @@ def main() -> int:
     rules = read("firestore.rules")
     css = read("styles.css")
 
-    check('<script src="config.js"></script>' in html, "index.html: config.js 를 먼저 불러온다")
-    check(html.index("logic.js") < html.index('src="app.js"'), "index.html: logic.js 가 app.js 보다 앞")
-    check('type="module" src="app.js"' in html, "index.html: app.js 를 module 로 불러온다")
+    check('src="config.js' in html, "index.html: config.js 를 먼저 불러온다")
+    check(html.index("logic.js") < html.index("app.js"), "index.html: logic.js 가 app.js 보다 앞")
+    check('type="module" src="app.js' in html, "index.html: app.js 를 module 로 불러온다")
+    check(html.count("?v=") >= 4, "index.html: 자산 버전 쿼리(캐시 무효화)")
     check("gstatic.com/firebasejs" in app, "app.js: Firebase Web SDK CDN 사용")
     check("getFirestore" in app and "onSnapshot" in app, "app.js: Firestore 실시간 구독(onSnapshot)")
     check("signInWithPopup" in app and "signInAnonymously" in app, "app.js: Google·익명 로그인")
