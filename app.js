@@ -57,6 +57,7 @@ const state = {
   joinColor: L.PALETTE[0],
   joinTarget: null,
   unsubs: [],
+  roomsUnsub: null,
   store: null,
   auth: null,
   ready: false,
@@ -792,25 +793,42 @@ function clearRoomSubs() {
   state.unsubs = [];
 }
 
+function stopRoomList() {
+  if (state.roomsUnsub) {
+    try {
+      state.roomsUnsub();
+    } catch (error) {
+      /* 무시 */
+    }
+    state.roomsUnsub = null;
+  }
+}
+
 function watchRooms() {
   const uid = state.user.uid;
-  state.store.watchRooms(
-    uid,
-    (rooms) => {
-      hideBanner();
-      state.rooms = rooms;
-      renderRoomList();
-      if (!state.roomId && rooms.length) {
-        selectRoom(rooms[0].id);
-      }
-      if (!rooms.length) {
-        state.roomId = "";
-        state.room = null;
-        renderHeader();
-      }
-    },
+  stopRoomList();
+  state.roomsUnsub = withRuleRetry(
+    (onError) =>
+      state.store.watchRooms(
+        uid,
+        (rooms) => {
+          hideBanner();
+          state.rooms = rooms;
+          renderRoomList();
+          if (!state.roomId && rooms.length) {
+            selectRoom(rooms[0].id);
+          }
+          if (!rooms.length) {
+            state.roomId = "";
+            state.room = null;
+            renderHeader();
+          }
+        },
+        onError
+      ),
     (error) => {
       console.error(error);
+      if (!state.user) return;
       showBanner("사무실 목록을 읽지 못했습니다: " + error.code + " — Firestore 규칙을 확인하세요.");
     }
   );
@@ -1215,7 +1233,10 @@ function bindEvents() {
   });
 
   $("logout-button").addEventListener("click", async () => {
+    stopRoomList();
     clearRoomSubs();
+    hideBanner();
+    state.user = null;
     state.room = null;
     state.roomId = "";
     state.rooms = [];
@@ -1477,6 +1498,10 @@ async function boot() {
     if (user) {
       afterSignIn(user);
     } else {
+      state.user = null;
+      stopRoomList();
+      clearRoomSubs();
+      hideBanner();
       $("app-screen").hidden = true;
       $("login-screen").hidden = false;
       closeModal("modal-join");
